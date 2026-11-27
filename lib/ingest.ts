@@ -43,7 +43,12 @@ function stripOutletSuffix(title: string): string {
 }
 
 async function fetchFeed(src: Source): Promise<Article[]> {
-  const feed = await parser.parseURL(src.url);
+  const res = await fetch(src.url, {
+    headers: { "User-Agent": "ConsensusTape/1.0 (+personal news reader)" },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error(`${src.id}: HTTP ${res.status}`);
+  const feed = await parser.parseString(new TextDecoder("utf-8").decode(await res.arrayBuffer()));
   const now = Date.now();
   const out: Article[] = [];
   for (const item of feed.items.slice(0, PER_FEED)) {
