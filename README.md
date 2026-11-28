@@ -42,6 +42,7 @@ The ⚙ panel stores, locally on-device: topics, watchlist tickers (matching sto
 
 ## Notes
 
+- No API key handy? `node scripts/mock-openai.mjs` starts an OpenAI-compatible mock on :4010; run the app with `OPENAI_API_KEY=test OPENAI_BASE_URL=http://localhost:4010/v1` to exercise the AI code path (summaries are placeholders).
 - Lean ratings are approximations; adjust them in `lib/sources.ts`. Add or remove feeds there.
 - Summaries are AI-generated; always follow the cited links for primary reporting. Not financial advice.
 - Use of each feed is subject to its publisher's terms; only headlines/snippets and links are used.

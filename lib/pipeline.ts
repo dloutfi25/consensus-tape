@@ -166,7 +166,7 @@ export async function buildFeed(): Promise<Feed> {
     const score = heuristicScore(group, sources);
     const multi = sources.length >= 2;
     const official = sources.some((s) => s.kind === "official");
-    const financeSolo = group.some((a) => a.finance) && score >= 4.5;
+    const financeSolo = group.some((a) => isFinance(a.title)) && score >= 4.5;
     if ((multi && score >= 4.5) || official || financeSolo) candidates.push({ group, sources, score });
   }
   candidates.sort((a, b) => b.score - a.score);

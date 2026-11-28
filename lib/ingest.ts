@@ -13,7 +13,7 @@ const PER_FEED = 25;
 
 // Low-value / clickbait / non-news patterns
 const SLOP =
-  /\b(you won'?t believe|shocking|this one trick|here'?s why|what to know|horoscope|celebrity|kardashian|taylor swift|royal family|recipe|best deals?|coupon|giveaway|sponsored|advertis|quiz|watch:|photos?:|opinion:|podcast|newsletter|how to (watch|stream)|prime day|black friday deals?|lottery|powerball|mega millions|wordle|crossword|nfl|nba|mlb|nhl|premier league|fantasy)\b/i;
+  /\b(you won'?t believe|shocking|this one trick|here'?s why|what to know|horoscope|celebrity|kardashian|taylor swift|royal family|recipe|best deals?|coupon|giveaway|sponsored|advertis|quiz|watch:|photos?:|opinion:|podcast|newsletter|how to (watch|stream)|prime day|black friday deals?|lottery|powerball|mega millions|wordle|crossword|nfl|nba|mlb|nhl|premier league|fantasy|should i|i'?m in my \d+|my (wife|husband|mother|father|son|daughter|boyfriend|girlfriend)|moneyist|ask (a|the) (financial )?advisor|buying a new (car|home))\b/i;
 
 const FINANCE =
   /\b(stocks?|shares?|markets?|dow|nasdaq|s&p|index|bond|yield|treasur(y|ies)|fed(eral reserve)?|ecb|boe|central bank|rates?|inflation|cpi|gdp|jobs report|payrolls?|unemployment|earnings|revenue|profit|ipo|merger|acquisition|bankruptcy|bank(s|ing)?|crypto|bitcoin|ethereum|oil|opec|crude|gold|dollar|euro|currency|tariffs?|trade|sec |regulat|lawsuit|settlement|recession|economy|economic|debt|deficit|budget|tax|fund|etf|hedge|billion|trillion|merge|layoffs?|guidance|forecast)\b/i;
