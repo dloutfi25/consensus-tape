@@ -1,18 +1,14 @@
 # ConsensusTape
 
-**Unbiased, consensus-based financial and breaking news.** ConsensusTape scans reputable outlets across the editorial spectrum, groups coverage of the same event, filters out clickbait and low-value items, and writes one neutral, concise story per event, citing every source and noting where outlets disagree. Installable on your phone as a PWA.
+**Neutral-source financial and breaking news, curated not rewritten.** ConsensusTape pulls reporting only from outlets whose news coverage is rated Center with high factual accuracy, plus primary sources (Federal Reserve, ECB, SEC). It groups coverage of the same event, filters out clickbait and low-value items, and shows each story with the publisher's own headline, a short verbatim excerpt, and a link to read it at the source. Installable on your phone as a PWA.
 
 ## How it works
 
-1. **Ingest** â€“ RSS from Reuters, AP, Bloomberg, FT (via Google News site feeds), WSJ, CNBC, MarketWatch, BBC, The Guardian, NPR, Al Jazeera, Fox Business, NY Post, plus primary sources: Federal Reserve, ECB, SEC (`lib/sources.ts`). Each source carries an approximate political lean used only for balance measurement.
-2. **Filter** â€“ clickbait/entertainment/sports/promo patterns are dropped up front.
-3. **Cluster** â€“ articles about the same event are grouped (OpenAI embeddings; token-overlap fallback without a key).
-4. **Score** â€“ outlet count, finance relevance, official/wire sourcing, and recency decide what survives; weak items are dropped.
-5. **Synthesize** â€“ OpenAI writes a neutral headline, consensus summary, key facts, and disagreements, scores importance, flags breaking news and slop.
-6. **Bias indicator** â€“ every story shows left / center / right outlet mix and a label (Balanced, Leans left-covered, Single perspective, Official source).
-
-Works without an API key in a basic heuristic mode (no rewriting); add a key for the full experience.
-
+1. **Sources** – Reuters, AP, BBC, Bloomberg, FT (via Google News site feeds), WSJ news, CNBC, MarketWatch, and primary sources: Federal Reserve, ECB, SEC (`lib/sources.ts`). Outlets with a clear lean are intentionally excluded. Ratings follow AllSides-style "Center" news ratings; they are approximate, so verify at https://www.allsides.com/media-bias/ratings and edit the list to taste.
+2. **Filter** – clickbait, advice-column, entertainment, sports and promo patterns are dropped up front.
+3. **Cluster** – articles about the same event are grouped (OpenAI embeddings; token-overlap fallback without a key).
+4. **Rank** – OpenAI (if a key is set) only classifies each cluster: importance 0-10, category, breaking flag, tickers, slop flag. It writes no news text. Without a key, rules based on outlet count, finance relevance, official/wire sourcing and recency are used.
+5. **Show, don't write** – each story displays the original headline from the most authoritative outlet (primary source > wire > business > general), a verbatim excerpt attributed to its outlet (when the feed provides one), a corroboration label (Primary source / Corroborated / Single source), and a "Compare sources" list with every outlet's own headline and link.
 ## Run it
 
 Requires Node.js 20+.
@@ -42,7 +38,7 @@ The âš™ panel stores, locally on-device: topics, watchlist tickers (matching sto
 
 ## Notes
 
-- No API key handy? `node scripts/mock-openai.mjs` starts an OpenAI-compatible mock on :4010; run the app with `OPENAI_API_KEY=test OPENAI_BASE_URL=http://localhost:4010/v1` to exercise the AI code path (summaries are placeholders).
-- Lean ratings are approximations; adjust them in `lib/sources.ts`. Add or remove feeds there.
-- Summaries are AI-generated; always follow the cited links for primary reporting. Not financial advice.
+- No API key handy? `node scripts/mock-openai.mjs` starts an OpenAI-compatible mock on :4010; run the app with `OPENAI_API_KEY=test OPENAI_BASE_URL=http://localhost:4010/v1` to exercise the AI code path (ranking only).
+- Source ratings are approximate; adjust the list in `lib/sources.ts`. Google News feeds (Reuters, AP, Bloomberg, FT) provide headlines but no excerpts.
+- Headlines and excerpts are the publishers' own; AI only groups and ranks. Not financial advice.
 - Use of each feed is subject to its publisher's terms; only headlines/snippets and links are used.

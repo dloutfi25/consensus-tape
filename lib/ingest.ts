@@ -64,7 +64,6 @@ async function fetchFeed(src: Source): Promise<Article[]> {
       link: item.link,
       sourceId: src.id,
       source: src.name,
-      lean: src.lean,
       kind: src.kind,
       published,
       snippet,

@@ -1,12 +1,13 @@
-export type Lean = -2 | -1 | 0 | 1 | 2;
 export type SourceKind = "wire" | "official" | "business" | "general";
 
 export interface Source {
   id: string;
   name: string;
   url: string;
-  lean: Lean;
   kind: SourceKind;
+  // Bias rating of the outlet's news reporting (not its opinion pages).
+  rating: "Center";
+  factual: "High";
   // Feeds that are already finance-specific
   finance?: boolean;
   // Google News RSS feeds append " - Outlet" to titles
@@ -19,57 +20,48 @@ export interface Article {
   link: string;
   sourceId: string;
   source: string;
-  lean: Lean;
   kind: SourceKind;
   published: number;
   snippet: string;
   finance: boolean;
 }
 
-export type Category =
-  | "markets"
-  | "economy"
-  | "companies"
-  | "policy"
-  | "crypto"
-  | "world"
-  | "other";
+export type Category = "markets" | "economy" | "companies" | "policy" | "crypto" | "world" | "other";
 
 export interface StorySource {
   id: string;
   name: string;
-  lean: Lean;
   kind: SourceKind;
+  rating: string;
   title: string;
   link: string;
   published: number;
 }
 
-export interface Bias {
+export interface Corroboration {
   outlets: number;
-  left: number;
-  center: number;
-  right: number;
   hasOfficial: boolean;
-  // -2 (left) .. 2 (right), average lean of covering outlets
-  mean: number;
-  label: "Balanced" | "Leans left-covered" | "Leans right-covered" | "Single perspective" | "Official source";
+  hasWire: boolean;
+  label: "Primary source" | "Corroborated" | "Single source";
 }
 
+// Stories are curated, not written: all text shown is an original headline or
+// excerpt from a named outlet. AI only groups, ranks and filters.
 export interface Story {
   id: string;
   headline: string;
-  summary: string;
-  keyFacts: string[];
-  disagreements: string[];
+  headlineSource: string;
+  link: string;
+  excerpt: string;
+  excerptSource: string;
   category: Category;
   tickers: string[];
   importance: number;
   breaking: boolean;
   updated: number;
   sources: StorySource[];
-  bias: Bias;
-  aiSynthesized: boolean;
+  corroboration: Corroboration;
+  aiRanked: boolean;
 }
 
 export interface Feed {

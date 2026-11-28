@@ -40,29 +40,13 @@ function parseTickers(s: string): string[] {
 
 function matchesWatch(story: Story, tickers: string[]): boolean {
   if (!tickers.length) return false;
-  const text = `${story.headline} ${story.summary} ${story.sources.map((s) => s.title).join(" ")}`.toUpperCase();
+  const text = `${story.headline} ${story.excerpt} ${story.sources.map((s) => s.title).join(" ")}`.toUpperCase();
   return tickers.some((t) => story.tickers.includes(t) || new RegExp(`(^|[^A-Z])\\$?${t}([^A-Z]|$)`).test(text));
-}
-
-function BiasMeter({ story }: { story: Story }) {
-  const b = story.bias;
-  const total = Math.max(1, b.outlets);
-  return (
-    <div className="bias" title={`${b.outlets} outlets: ${b.left} left-leaning, ${b.center} center/neutral, ${b.right} right-leaning`}>
-      <div className="bar">
-        <span className="seg left" style={{ width: `${(b.left / total) * 100}%` }} />
-        <span className="seg center" style={{ width: `${(b.center / total) * 100}%` }} />
-        <span className="seg right" style={{ width: `${(b.right / total) * 100}%` }} />
-      </div>
-      <span className={`label ${b.label === "Balanced" || b.label === "Official source" ? "good" : "warn"}`}>
-        {b.label} · {b.outlets} {b.outlets === 1 ? "outlet" : "outlets"}
-      </span>
-    </div>
-  );
 }
 
 function StoryCard({ story, watch }: { story: Story; watch: boolean }) {
   const [open, setOpen] = useState(false);
+  const c = story.corroboration;
   return (
     <article className={`card ${story.breaking ? "breaking" : ""}`}>
       <div className="meta">
@@ -76,48 +60,43 @@ function StoryCard({ story, watch }: { story: Story; watch: boolean }) {
         ))}
         <span className="time">{ago(story.updated)}</span>
       </div>
-      <h2>{story.headline}</h2>
-      <p className="summary">{story.summary}</p>
-      <BiasMeter story={story} />
-      <button className="more" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {open ? "Hide details" : "Details & sources"}
-      </button>
+      <h2>
+        <a href={story.link} target="_blank" rel="noopener noreferrer">
+          {story.headline}
+        </a>
+      </h2>
+      <p className="byline">
+        {story.headlineSource}
+        <span className={`label ${c.label === "Single source" ? "warn" : "good"}`}> · {c.label}</span>
+        {c.outlets > 1 && <span className="muted"> · {c.outlets} outlets</span>}
+      </p>
+      {story.excerpt && (
+        <blockquote className="excerpt">
+          “{story.excerpt}”<cite> — excerpt, {story.excerptSource}</cite>
+        </blockquote>
+      )}
+      <div className="actions-row">
+        <a className="read" href={story.link} target="_blank" rel="noopener noreferrer">
+          Read at {story.headlineSource} ↗
+        </a>
+        <button className="more" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? "Hide sources" : `Compare ${story.sources.length} source${story.sources.length === 1 ? "" : "s"}`}
+        </button>
+      </div>
       {open && (
         <div className="detail">
-          {story.keyFacts.length > 0 && (
-            <>
-              <h3>What sources agree on</h3>
-              <ul>
-                {story.keyFacts.map((f, i) => (
-                  <li key={i}>{f}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          {story.disagreements.length > 0 && (
-            <>
-              <h3>Where outlets differ</h3>
-              <ul>
-                {story.disagreements.map((f, i) => (
-                  <li key={i}>{f}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          <h3>Sources</h3>
+          <h3>How each outlet headlined it</h3>
           <ul className="sources">
             {story.sources.map((s) => (
               <li key={s.id + s.link}>
-                <span className={`dot lean${s.lean}`} />
+                <span className={`dot ${s.kind}`} />
                 <a href={s.link} target="_blank" rel="noopener noreferrer">
                   <strong>{s.name}</strong>: {s.title}
                 </a>
+                <span className="rating">{s.kind === "official" ? "Primary source" : `${s.rating}`}</span>
               </li>
             ))}
           </ul>
-          {!story.aiSynthesized && (
-            <p className="note">Basic summary (no AI synthesis). Set OPENAI_API_KEY for neutral consensus rewriting.</p>
-          )}
         </div>
       )}
     </article>
@@ -136,7 +115,11 @@ export function Feed() {
       const p = localStorage.getItem(PREFS_KEY);
       if (p) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(p) });
       const f = localStorage.getItem(FEED_KEY);
-      if (f) setFeed(JSON.parse(f));
+      // Ignore feeds saved by older versions with a different shape
+      if (f) {
+        const parsed = JSON.parse(f);
+        if (parsed?.stories?.[0]?.corroboration || !parsed?.stories?.length) setFeed(parsed);
+      }
     } catch {}
   }, []);
 
@@ -172,10 +155,7 @@ export function Feed() {
   const stories = useMemo(() => {
     if (!feed) return [];
     return feed.stories
-      .map((s) => {
-        const sources = s.sources.filter((x) => !prefs.disabledSources.includes(x.name));
-        return { ...s, sources };
-      })
+      .map((s) => ({ ...s, sources: s.sources.filter((x) => !prefs.disabledSources.includes(x.name)) }))
       .filter((s) => s.sources.length > 0)
       .map((s) => ({ s, watch: matchesWatch(s, tickers) }))
       .filter(({ s, watch }) => {
@@ -195,7 +175,7 @@ export function Feed() {
           <h1>
             Consensus<span>Tape</span>
           </h1>
-          <p className="tag">Unbiased, consensus-based financial &amp; breaking news</p>
+          <p className="tag">Neutral-source financial &amp; breaking news, curated not rewritten</p>
         </div>
         <div className="actions">
           <button onClick={() => load(true)} disabled={loading} aria-label="Refresh">
@@ -209,19 +189,19 @@ export function Feed() {
 
       {breaking.length > 0 && (
         <div className="banner" role="alert">
-          <strong>BREAKING</strong> {breaking[0].s.headline}
-          {breaking.length > 1 && <em> (+{breaking.length - 1} more)</em>}
+          <strong>BREAKING</strong> {breaking[0].s.headline} <em>({breaking[0].s.headlineSource})</em>
+          {breaking.length > 1 && <em> +{breaking.length - 1} more</em>}
         </div>
       )}
 
       {error && <div className="error">{error}</div>}
       {feed && (
         <p className="status">
-          Updated {ago(feed.generatedAt)} · {feed.stats.feedsOk} feeds · {feed.stats.articles} articles → {stories.length} stories
-          {feed.mode === "heuristic" ? " · basic mode (no OpenAI key)" : ""}
+          Updated {ago(feed.generatedAt)} · {feed.stats.feedsOk} feeds · {feed.stats.articles} articles → {stories.length} stories ·{" "}
+          {feed.mode === "ai" ? "AI used only to group and rank" : "ranked by rules (no OpenAI key)"}
         </p>
       )}
-      {!feed && loading && <p className="status">Scanning sources and building consensus stories… this can take up to a minute the first time.</p>}
+      {!feed && loading && <p className="status">Scanning neutral sources… this can take up to a minute the first time.</p>}
 
       <section className="list">
         {stories.map(({ s, watch }) => (
@@ -229,6 +209,11 @@ export function Feed() {
         ))}
         {feed && !stories.length && <p className="status">No stories match your filters.</p>}
       </section>
+
+      <footer className="foot">
+        Sources are limited to outlets with Center-rated news reporting and high factual accuracy (AllSides-style ratings, approximate) plus
+        primary sources (Fed, ECB, SEC). Headlines and excerpts are the publishers’ own; nothing is rewritten.
+      </footer>
 
       {showSettings && (
         <div className="overlay" onClick={() => setShowSettings(false)}>
@@ -283,7 +268,6 @@ export function Feed() {
                 );
               })}
             </div>
-            <p className="note">Tip: disabling sources from one side of the spectrum will make the bias indicator show one-sided coverage.</p>
             <button className="primary" onClick={() => setShowSettings(false)}>
               Done
             </button>

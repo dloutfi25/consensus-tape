@@ -14,25 +14,18 @@ function vec(text) {
   return v;
 }
 
-function chat(user) {
-  const stories = user.split(/\n\n(?=#\d+\n)/).map((blk, i) => {
-    const lines = blk.split("\n").slice(1);
-    const first = lines[0]?.replace(/^\[[^\]]*\]\s*/, "").split(" - ")[0] ?? "Story";
-    const leans = new Set(lines.map((l) => l.match(/\| (\w+)\]/)?.[1]));
-    return {
+function triage(user) {
+  const blocks = user.split(/\n\n(?=#\d+\n)/);
+  return {
+    stories: blocks.map((blk, i) => ({
       id: i,
-      headline: first,
-      summary: `Mock consensus: ${lines.length} outlet(s) report this. ${first}.`,
-      key_facts: lines.slice(0, 2).map((l) => l.slice(0, 80)),
-      disagreements: leans.size > 1 ? ["Outlets differ in emphasis (mock)."] : [],
-      importance: 7,
+      importance: /bank|fed|stock|market|rate|oil|tariff/i.test(blk) ? 8 : 5,
       category: "markets",
       breaking: false,
       tickers: [],
-      slop: false,
-    };
-  });
-  return { stories };
+      slop: /should i|horoscope/i.test(blk),
+    })),
+  };
 }
 
 http
@@ -47,7 +40,7 @@ http
         res.end(JSON.stringify({ object: "list", model: j.model, data: inputs.map((t, index) => ({ object: "embedding", index, embedding: vec(t) })), usage: { prompt_tokens: 0, total_tokens: 0 } }));
       } else if (req.url.endsWith("/chat/completions")) {
         const user = j.messages.at(-1).content;
-        res.end(JSON.stringify({ id: "mock", object: "chat.completion", created: 0, model: j.model, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(chat(user)) } }] }));
+        res.end(JSON.stringify({ id: "mock", object: "chat.completion", created: 0, model: j.model, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(triage(user)) } }] }));
       } else {
         res.statusCode = 404;
         res.end("{}");
